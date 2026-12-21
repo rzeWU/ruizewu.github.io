@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>ROC 阈值探索器 — ECON7880/3105 作业 3</title>
+<style>
+  body{margin:0;background:#FBFAF7;color:#1C1C1C;font-family:Georgia,"Times New Roman",serif}
+  .shell{max-width:1080px;margin:0 auto;padding:34px 26px 70px}
+  .kicker{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:11px;
+          letter-spacing:.18em;text-transform:uppercase;color:#8A8578;margin-bottom:7px}
+  h1{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:25px;line-height:1.25;
+     color:#0F4C5C;margin:0 0 10px;letter-spacing:-.01em}
+  .lede{font-size:15.5px;line-height:1.65;color:#3A362C;margin:0 0 8px;max-width:72ch}
+  .hint{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:12px;color:#8A8578;
+        margin:18px 0 0}
+  code{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:12.5px;background:#F1EEE4;
+       padding:1px 5px;border-radius:3px}
+</style>
+</head>
+<body>
+<div class="shell">
+<div class="kicker">ECON7880 / ECON3105 · 作业 3 · 第 4 题</div>
+<h1>每一个阈值，都是 ROC 曲线上的一个点</h1>
+<p class="lede">作业 3 第 4 题的六个季度，放在预测概率轴上。移动阈值会移动分割线、重新统计真正例与假正例，并在 ROC 曲线上点亮对应的点。两个模型可以在相同召回率下比较：A 仍停在左边缘时，B 已经付出了一次假正例。</p>
+<style>
+#roc4{--c-teal:#12525E;--c-amber:#C8862A;--c-grey:#6B7280;--c-ink:#1F2937;
+  --c-line:#DCD6C6;--c-blue:#3E7CB1;
+  margin:30px 0;padding:18px 18px 14px;border:1px solid var(--c-line);border-radius:8px;
+  background:#FFFDF7;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--c-ink);
+  -webkit-user-select:none;user-select:none}
+#roc4 .r-title{font-size:14.5px;font-weight:700;color:var(--c-teal);margin:0 0 3px}
+#roc4 .r-sub{font-size:11.8px;color:var(--c-grey);margin:0 0 12px}
+#roc4 .r-card{background:#fff;border:1px solid var(--c-line);border-radius:6px;padding:10px 12px 6px}
+#roc4 svg{display:block;width:100%;height:auto;overflow:visible}
+#roc4 text.r-txt{font-size:10.6px;fill:#6B7280}
+#roc4 text.r-lbl{font-size:11px;fill:#1F2937;font-weight:600}
+#roc4 text.r-panel{font-size:12.2px;fill:#12525E;font-weight:700}
+#roc4 text.r-halo{paint-order:stroke;stroke:#FFFDF7;stroke-width:3.2px;stroke-linejoin:round}
+#roc4 .r-chips{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:12px 0 0;font-size:11.6px;color:#4A463B}
+#roc4 .r-chips b{font-weight:600;color:#4A463B;margin-right:2px}
+#roc4 button{font:inherit;font-size:12px;padding:5px 11px;border:1px solid var(--c-line);
+  background:#fff;border-radius:4px;color:#4A463B;cursor:pointer;font-variant-numeric:tabular-nums}
+#roc4 button:hover{border-color:#E0A33A;color:var(--c-teal)}
+#roc4 button[aria-pressed="true"]{background:var(--c-teal);border-color:var(--c-teal);color:#fff}
+#roc4 .r-strip{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+#roc4 .r-cell{flex:1 1 90px;background:#F7F4EA;border-radius:5px;padding:7px 10px;min-width:0}
+#roc4 .r-cell span{display:block;font-size:10.4px;letter-spacing:.02em;color:#8A8578}
+#roc4 .r-cell strong{display:block;font-size:14.5px;font-weight:700;font-variant-numeric:tabular-nums}
+#roc4 .r-note{font-size:10.4px;color:#9A9484;margin-top:8px}
+</style>
+<div id="roc4">
+<div class="r-title">阈值探索器：一个阈值对应 ROC 上的一个点</div>
+<div class="r-sub">左：六个季度放在预测概率轴上，分割线右侧判为正类。右：ROC 曲线——每个阈值对应一个点。当前模型为实心，另一个为空心。</div>
+<div class="r-card">
+<svg aria-label="Instances on the probability axis and the ROC curve, at a chosen cutoff" id="r4Main" role="img" viewbox="0 0 840 330"></svg>
+<div class="r-note">预测规则：估计概率 <em>大于</em> 阈值时判为正类。</div>
+</div>
+<div class="r-strip">
+<div class="r-cell"><span>阈值</span><strong id="r4Cut">0.50</strong></div>
+<div class="r-cell"><span>TP</span><strong id="r4TP">3</strong></div>
+<div class="r-cell"><span>FP</span><strong id="r4FP">0</strong></div>
+<div class="r-cell"><span>TPR</span><strong id="r4TPR">0.75</strong></div>
+<div class="r-cell"><span>FPR</span><strong id="r4FPR">0.00</strong></div>
+</div>
+<div class="r-chips">
+<b>阈值</b><span id="r4Chips"></span>
+<span style="width:10px"></span>
+<b>模型</b>
+<button aria-pressed="true" id="r4MA" type="button">模型 A</button>
+<button aria-pressed="false" id="r4MB" type="button">模型 B</button>
+</div>
+</div>
+<script>
+(function () {
+  var NS = "http://www.w3.org/2000/svg";
+  var C = { teal: "#12525E", amber: "#C8862A", grey: "#6B7280", ink: "#1F2937",
+            blue: "#3E7CB1", soft: "#9CA3AF" };
+
+  var DATA = [
+    { q: 0, y: 1, a: 0.43, b: 0.63 },
+    { q: 1, y: 1, a: 0.52, b: 0.53 },
+    { q: 2, y: 1, a: 0.85, b: 0.56 },
+    { q: 3, y: 1, a: 0.69, b: 0.71 },
+    { q: 4, y: 0, a: 0.03, b: 0.18 },
+    { q: 5, y: 0, a: 0.31, b: 0.76 }
+  ];
+  var CUTS = [0, 0.2, 0.4, 0.5, 0.6, 0.8, 1];
+  var NPOS = 4, NNEG = 2;
+
+  var state = { cut: 0.5, model: "A" };
+
+  function p(model, d) { return model === "A" ? d.a : d.b; }
+  function counts(model, cut) {
+    var tp = 0, fp = 0, fn = 0, tn = 0;
+    DATA.forEach(function (d) {
+      var pred = p(model, d) > cut;
+      if (d.y === 1) { if (pred) tp++; else fn++; }
+      else { if (pred) fp++; else tn++; }
+    });
+    return { tp: tp, fp: fp, fn: fn, tn: tn };
+  }
+  function rocPoint(model, cut) {
+    var c = counts(model, cut);
+    return [c.fp / NNEG, c.tp / NPOS];
+  }
+  function fmt(v, d) {
+    var s = Math.abs(v).toFixed(d === undefined ? 2 : d);
+    return (v < 0 ? "−" : "") + s;
+  }
+  function make(name, attrs) {
+    var e = document.createElementNS(NS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+  function txt(parent, x, y, s, cls, anchor, fill) {
+    var t = make("text", { x: x, y: y, "class": cls || "r-txt", "text-anchor": anchor || "middle" });
+    if (fill) t.style.fill = fill;
+    t.textContent = s;
+    parent.appendChild(t);
+    return t;
+  }
+
+  var svg = document.getElementById("r4Main");
+
+  // ---- geometry: two panels of equal height
+  var L = { x0: 60,  x1: 398, y0: 286, y1: 44 };
+  var R = { x0: 500, x1: 798, y0: 286, y1: 44 };
+
+  function lx(v) { return L.x0 + v * (L.x1 - L.x0); }         // probability 0..1
+  function rx(v) { return R.x0 + v * (R.x1 - R.x0); }         // FPR 0..1
+  function ry(v) { return R.y0 - v * (R.y0 - R.y1); }         // TPR 0..1
+
+  var g = make("g", {});
+  svg.appendChild(g);
+
+  function draw() {
+    while (g.firstChild) g.removeChild(g.firstChild);
+
+    var act = state.model, cut = state.cut;
+    var c = counts(act, cut);
+    var pt = rocPoint(act, cut);
+
+    // ---------------- left panel: the six instances on the probability axis
+    txt(g, (L.x0 + L.x1) / 2, 18, "六个季度，按预测概率排列", "r-panel");
+
+    // predicted-positive region
+    g.appendChild(make("rect", { x: lx(cut), y: L.y1, width: L.x1 - lx(cut),
+                                 height: L.y0 - L.y1, fill: C.teal, "fill-opacity": 0.07 }));
+    g.appendChild(make("rect", { x: L.x0, y: L.y1, width: L.x1 - L.x0, height: L.y0 - L.y1,
+                                 fill: "none", stroke: "#E3DED1" }));
+    txt(g, lx(cut) + 10, L.y1 + 14, "判为正类", "r-txt", "start", C.teal);
+
+    // axis
+    g.appendChild(make("line", { x1: L.x0, y1: L.y0, x2: L.x1, y2: L.y0, stroke: "#B8B2A2" }));
+    for (var t = 0; t <= 1.0001; t += 0.2) {
+      g.appendChild(make("line", { x1: lx(t), y1: L.y0, x2: lx(t), y2: L.y0 + 4, stroke: "#B8B2A2" }));
+      txt(g, lx(t), L.y0 + 15, t.toFixed(1));
+    }
+    txt(g, (L.x0 + L.x1) / 2, L.y0 + 30, "类 1 的估计概率", "r-lbl");
+
+    // dots: two rows so close values do not collide
+    var sorted = DATA.slice().sort(function (u, v) { return p(act, u) - p(act, v); });
+    var rows = [0.32, 0.58];
+
+    sorted.forEach(function (d, i) {
+      var x = lx(p(act, d));
+      var y = L.y1 + (L.y0 - L.y1) * rows[i % 2];
+      var positive = d.y === 1;
+      var pred = p(act, d) > cut;
+
+      if (pred) {
+        g.appendChild(make("circle", { cx: x, cy: y, r: 11, fill: "none",
+                                       stroke: positive ? C.blue : C.soft,
+                                       "stroke-width": 1.6, "stroke-opacity": 0.55 }));
+      }
+      g.appendChild(make("circle", { cx: x, cy: y, r: 6.5,
+                                     fill: positive ? C.blue : "#fff",
+                                     stroke: positive ? "#fff" : C.soft,
+                                     "stroke-width": positive ? 1.6 : 2 }));
+      txt(g, x, y + 3.6, String(d.q), "r-txt", "middle", positive ? "#fff" : C.grey);
+      txt(g, x, y - 14, fmt(p(act, d)), "r-txt");
+    });
+
+    // cutoff line
+    g.appendChild(make("line", { x1: lx(cut), y1: L.y1, x2: lx(cut), y2: L.y0,
+                                 stroke: C.ink, "stroke-width": 1.6, "stroke-dasharray": "5 4" }));
+    txt(g, lx(cut) + 5, L.y1 + 30, "cutoff = " + fmt(cut, 2), "r-lbl", "start");
+
+    // TP / FP in the top-right corner
+    txt(g, L.x1 - 12, L.y1 + 26, "TP = " + c.tp + "    FP = " + c.fp,
+        "r-lbl r-halo", "end", C.ink);
+    txt(g, L.x1 - 12, L.y1 + 42, "FN = " + c.fn + "    TN = " + c.tn, "r-txt", "end");
+
+    // ---------------- right panel: ROC
+    txt(g, (R.x0 + R.x1) / 2, 18, "ROC 曲线：一个阈值一个点", "r-panel");
+
+    g.appendChild(make("line", { x1: R.x0, y1: R.y0, x2: R.x1, y2: R.y0, stroke: "#B8B2A2" }));
+    g.appendChild(make("line", { x1: R.x0, y1: R.y0, x2: R.x0, y2: R.y1, stroke: "#B8B2A2" }));
+    g.appendChild(make("line", { x1: R.x0, y1: R.y0, x2: R.x1, y2: R.y1,
+                                 stroke: C.grey, "stroke-width": 1.1, "stroke-dasharray": "5 4" }));
+
+    for (var s = 0; s <= 1.0001; s += 0.5) {
+      g.appendChild(make("line", { x1: rx(s), y1: R.y0, x2: rx(s), y2: R.y0 + 4, stroke: "#B8B2A2" }));
+      txt(g, rx(s), R.y0 + 15, s.toFixed(1));
+      g.appendChild(make("line", { x1: R.x0 - 4, y1: ry(s), x2: R.x0, y2: ry(s), stroke: "#B8B2A2" }));
+      txt(g, R.x0 - 7, ry(s) + 3.5, s.toFixed(1), "r-txt", "end");
+    }
+    txt(g, (R.x0 + R.x1) / 2, R.y0 + 30, "FPR", "r-lbl");
+    var ylab = make("text", { x: R.x0 - 32, y: (R.y0 + R.y1) / 2, "class": "r-lbl", "text-anchor": "middle",
+                              transform: "rotate(-90 " + (R.x0 - 32) + " " + ((R.y0 + R.y1) / 2) + ")" });
+    ylab.textContent = "TPR";
+    g.appendChild(ylab);
+
+    // both models' curves; the inactive one sits in the background
+    [["B", C.amber], ["A", C.teal]].forEach(function (spec) {
+      var m = spec[0], col = spec[1], active = (m === act);
+      var path = CUTS.map(function (k) { var q = rocPoint(m, k); return rx(q[0]) + "," + ry(q[1]); });
+      g.appendChild(make("polyline", { points: path.join(" "), fill: "none", stroke: col,
+                                       "stroke-width": active ? 2.2 : 1.4,
+                                       "stroke-opacity": active ? 1 : 0.45,
+                                       "stroke-linejoin": "round" }));
+
+      CUTS.forEach(function (k) {
+        var q = rocPoint(m, k);
+        var on = (k === cut);
+        g.appendChild(make("circle", {
+          cx: rx(q[0]), cy: ry(q[1]),
+          r: on ? 7.5 : 4.2,
+          fill: on ? col : "#fff",
+          stroke: col,
+          "stroke-width": on ? 2 : 1.4,
+          "stroke-opacity": on ? 1 : (active ? 0.8 : 0.4),
+          "fill-opacity": on ? 1 : 0.9
+        }));
+      });
+    });
+
+    // label the active point
+    var ax = rx(pt[0]), ay = ry(pt[1]);
+    var rightSide = ax < R.x1 - 120;
+    var labY = Math.min(Math.max(ay + 18, R.y1 + 12), R.y0 - 6);
+    var lab = make("text", { x: ax + (rightSide ? 12 : -12), y: labY,
+                             "text-anchor": rightSide ? "start" : "end",
+                             "class": "r-lbl r-halo" });
+    lab.style.fill = act === "A" ? C.teal : C.amber;
+    lab.textContent = "cutoff " + fmt(cut, 1) + " → (" + fmt(pt[0]) + ", " + fmt(pt[1]) + ")";
+    g.appendChild(lab);
+
+    txt(g, R.x1 - 8, R.y0 - 26, "模型 A", "r-txt", "end", C.teal);
+    txt(g, R.x1 - 8, R.y0 - 10, "模型 B", "r-txt", "end", C.amber);
+
+    // ---------------- readouts
+    document.getElementById("r4Cut").textContent = fmt(cut, 2);
+    document.getElementById("r4TP").textContent = String(c.tp);
+    document.getElementById("r4FP").textContent = String(c.fp);
+    document.getElementById("r4TPR").textContent = fmt(c.tp / NPOS);
+    document.getElementById("r4FPR").textContent = fmt(c.fp / NNEG);
+  }
+
+  // ---- controls
+  var chipHost = document.getElementById("r4Chips");
+  CUTS.forEach(function (k) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.textContent = fmt(k, 1);
+    b.setAttribute("aria-pressed", k === state.cut ? "true" : "false");
+    b.addEventListener("click", function () {
+      state.cut = k;
+      Array.prototype.forEach.call(chipHost.children, function (o) { o.setAttribute("aria-pressed", "false"); });
+      b.setAttribute("aria-pressed", "true");
+      draw();
+    });
+    chipHost.appendChild(b);
+  });
+
+  var ma = document.getElementById("r4MA"), mb = document.getElementById("r4MB");
+  function setModel(m) {
+    state.model = m;
+    ma.setAttribute("aria-pressed", m === "A" ? "true" : "false");
+    mb.setAttribute("aria-pressed", m === "B" ? "true" : "false");
+    draw();
+  }
+  ma.addEventListener("click", function () { setModel("A"); });
+  mb.addEventListener("click", function () { setModel("B"); });
+
+  draw();
+
+  window.__roc4 = {
+    set: function (cut, model) {
+      if (typeof cut === "number") state.cut = cut;
+      if (model === "A" || model === "B") state.model = model;
+      Array.prototype.forEach.call(chipHost.children, function (o) {
+        o.setAttribute("aria-pressed", parseFloat(o.textContent) === state.cut ? "true" : "false");
+      });
+      ma.setAttribute("aria-pressed", state.model === "A" ? "true" : "false");
+      mb.setAttribute("aria-pressed", state.model === "B" ? "true" : "false");
+      draw();
+    }
+  };
+})();
+</script>
+<p class="hint">Rule used here: an instance is 判为正类 when its probability is 大于 the cutoff,
+  which is the convention in the assignment's solution.</p>
+</div>
+</body>
+</html>
