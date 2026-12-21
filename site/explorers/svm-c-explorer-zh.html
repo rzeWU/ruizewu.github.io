@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q3 实例探索器 — ECON7880/3105 作业 2</title>
+<style>
+  body{margin:0;background:#FBFAF7;color:#1C1C1C;font-family:Georgia,"Times New Roman",serif}
+  .shell{max-width:1080px;margin:0 auto;padding:34px 26px 70px}
+  .kicker{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:11px;
+          letter-spacing:.18em;text-transform:uppercase;color:#8A8578;margin-bottom:7px}
+  h1{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:25px;line-height:1.25;
+     color:#0F4C5C;margin:0 0 10px;letter-spacing:-.01em}
+  .lede{font-size:15.5px;line-height:1.65;color:#3A362C;margin:0 0 8px;max-width:72ch}
+  .hint{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:12px;color:#8A8578;
+        margin:18px 0 0}
+  code{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:12.5px;background:#F1EEE4;
+       padding:1px 5px;border-radius:3px}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="kicker">ECON7880 / ECON3105 · 作业 2 · 第 3 题</div>
+  <h1>第 3 题的十二个实例，实时演示</h1>
+  <p class="lede">左图是按比例重画的题目图：十二个编号实例、超平面（实线）和两条间隔线（虚线）。选中一个实例会读出它的数值；拖动它会让这个点穿过三种情形。右侧两块始终保留全班的视角：所有实例在 hinge loss 曲线上的位置，以及被选中实例在 logistic 尺度上的分数。</p>
+  <style>
+#svm3{--c-teal:#12525E;--c-red:#C0504D;--c-amber:#C8862A;--c-green:#2E8B57;
+  --c-grey:#6B7280;--c-ink:#1F2937;--c-line:#DCD6C6;--c-blue:#3E7CB1;
+  margin:30px 0;padding:18px 18px 14px;border:1px solid var(--c-line);border-radius:8px;
+  background:#FFFDF7;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--c-ink);
+  -webkit-user-select:none;user-select:none}
+#svm3 .t-title{font-size:14.5px;font-weight:700;color:var(--c-teal);margin:0 0 3px}
+#svm3 .t-sub{font-size:11.8px;color:var(--c-grey);margin:0 0 12px}
+#svm3 .t-card{background:#fff;border:1px solid var(--c-line);border-radius:6px;padding:10px 12px 6px;overflow-x:auto}
+#svm3 svg{display:block;width:100%;height:auto;overflow:visible;touch-action:none}
+#svm3 text.t-txt{font-size:10.6px;fill:#6B7280}
+#svm3 text.t-lbl{font-size:11px;fill:#1F2937;font-weight:600}
+#svm3 text.t-panel{font-size:12.4px;fill:#12525E;font-weight:700}
+#svm3 text.t-halo{paint-order:stroke;stroke:#FFFDF7;stroke-width:3.2px;stroke-linejoin:round}
+#svm3 .t-point{cursor:grab}
+#svm3 .t-strip{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 10px}
+#svm3 .t-cell{flex:1 1 100px;background:#F7F4EA;border-radius:5px;padding:7px 10px;min-width:0}
+#svm3 .t-cell span{display:block;font-size:10.4px;letter-spacing:.02em;color:#8A8578}
+#svm3 .t-cell strong{display:block;font-size:14.5px;font-weight:700;font-variant-numeric:tabular-nums}
+#svm3 .t-cell.t-verdict{flex:2 1 240px}
+#svm3 .t-cell.t-verdict strong{font-size:12.2px;font-weight:600;line-height:1.35}
+#svm3 .t-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:11.6px;color:#4A463B}
+#svm3 .t-sep{width:1px;height:18px;background:#E5E0D4}
+#svm3 .t-c{display:flex;align-items:center;gap:6px}
+#svm3 .t-c input[type=range]{width:120px;accent-color:#12525E}
+#svm3 #s3Cval{min-width:34px;font-variant-numeric:tabular-nums;font-weight:600;color:#0F4C5C}
+#svm3 button{font:inherit;font-size:11.4px;padding:5px 10px;border:1px solid var(--c-line);
+  background:#fff;border-radius:4px;color:#4A463B;cursor:pointer}
+#svm3 button:hover{border-color:#E0A33A;color:var(--c-teal)}
+#svm3 button[aria-pressed="true"]{background:var(--c-teal);border-color:var(--c-teal);color:#fff}
+#svm3 .t-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:#6B7280;margin-top:6px}
+#svm3 .t-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+#svm3 .t-note{font-size:10.4px;color:#9A9484;margin-top:6px}
+@media (max-width:860px){#svm3 svg{min-width:620px}}
+</style>
+
+<div id="svm3">
+  <div class="t-title">Q3 实例探索器：十二个实例，实时演示</div>
+  <div class="t-sub">左：按比例重画的题目图。右：同样十二个实例在 hinge loss 曲线上的位置，以及 SVM 权衡的两个量——间隔宽度与总违约。选中实例会读出数值；拖动它会穿过三种情形。</div>
+
+  <div class="t-card">
+    <svg id="s3Main" viewBox="0 0 820 440" role="img"
+         aria-label="Twelve instances in feature space, their hinge losses, and the selected score"></svg>
+    <div class="t-legend">
+      <span><i style="background:#3E7CB1"></i>正类（y = +1）</span>
+      <span><i style="background:#C0504D"></i>负类（y = −1）</span>
+      <span><i style="background:#fff;border:2px solid #C8862A"></i>支持向量</span>
+    </div>
+  </div>
+
+  <div class="t-strip">
+    <div class="t-cell"><span>实例</span><strong id="s3VId">8</strong></div>
+    <div class="t-cell"><span>类别 y</span><strong id="s3VY">+1</strong></div>
+    <div class="t-cell"><span>得分 f(x)</span><strong id="s3VF">0.38</strong></div>
+    <div class="t-cell"><span>带符号距离 y·f(x)</span><strong id="s3VYF">0.38</strong></div>
+    <div class="t-cell"><span>hinge loss ξ</span><strong id="s3VXi">0.62</strong></div>
+    <div class="t-cell t-verdict"><span>这意味着</span><strong id="s3VVerdict">—</strong></div>
+  </div>
+
+  <div class="t-controls">
+    <button type="button" id="s3SVToggle" aria-pressed="false">highlight 支持向量s</button>
+    <button type="button" id="s3Retrain" aria-pressed="false">拖动时重新训练</button>
+    <button type="button" id="s3Reset">重置位置</button>
+    <span class="t-sep"></span>
+    <label class="t-c">C
+      <input type="range" id="s3C" min="-2" max="3" step="0.1" value="1" aria-label="C parameter">
+      <span id="s3Cval">10</span>
+    </label>
+    <span id="s3Hint">…</span>
+  </div>
+</div>
+
+<script>
+(function () {
+  var NS = "http://www.w3.org/2000/svg";
+  var C = { teal: "#12525E", red: "#C0504D", amber: "#C8862A", green: "#2E8B57",
+            grey: "#6B7280", ink: "#1F2937", blue: "#3E7CB1" };
+
+  // f(x) = (A*x1 + x2 - CC) / S — reconstructed from the question's figure so that
+  // instances 2, 7 and 9 fall exactly on the margin lines (the official answer).
+  var A = 1.3125, CC = 3.333, S = 2.0685;
+  var BASE = { w: [A / S, 1 / S], b: -CC / S };
+  var MODEL = { w: [BASE.w[0], BASE.w[1]], b: BASE.b };
+  var SVM_C = 10;
+
+  var START = [
+    { id: 1,  x: 1.19, y: 0.68,  cls: -1 },
+    { id: 2,  x: 1.39, y: -0.56, cls: -1 },
+    { id: 3,  x: -0.49, y: 0.16, cls: -1 },
+    { id: 4,  x: 0.21, y: -0.50, cls: -1 },
+    { id: 5,  x: 0.72, y: -0.35, cls: -1 },
+    { id: 6,  x: 0.02, y: -1.00, cls: -1 },
+    { id: 7,  x: 1.22, y: 3.80,  cls: 1 },
+    { id: 8,  x: 1.70, y: 1.89,  cls: 1 },
+    { id: 9,  x: 2.34, y: 2.33,  cls: 1 },
+    { id: 10, x: 2.50, y: 4.00,  cls: 1 },
+    { id: 11, x: 1.19, y: 2.70,  cls: -1 },
+    { id: 12, x: 0.62, y: 0.39,  cls: 1 }
+  ];
+
+  var pts = START.map(function (p) { return { id: p.id, x: p.x, y: p.y, cls: p.cls }; });
+  var sel = 8, showSV = false, retrain = false;
+
+  function f(p) { return MODEL.w[0] * p.x + MODEL.w[1] * p.y + MODEL.b; }
+  function yf(p) { return p.cls * f(p); }
+  function xi(p) { return Math.max(0, 1 - yf(p)); }
+  function sig(z) { return 1 / (1 + Math.exp(-z)); }
+  function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+  function fmt(v, d) {
+    var s = Math.abs(v).toFixed(d === undefined ? 2 : d);
+    return (v < 0 ? "−" : "") + s;
+  }
+  function regime(v) {
+    if (v >= 1) return { k: "safe", c: C.green, t: "正确一侧且在间隔外 — ξ = 0" };
+    if (v >= 0) return { k: "margin", c: C.amber, t: "正确一侧但在间隔内 — 0 < ξ < 1，未误分类" };
+    return { k: "wrong", c: C.red, t: "超平面错误一侧 — ξ > 1，已误分类" };
+  }
+  function find(id) { for (var i = 0; i < pts.length; i++) if (pts[i].id === id) return pts[i]; return null; }
+
+  function make(name, attrs) {
+    var e = document.createElementNS(NS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+  function txt(parent, x, y, s, cls, anchor, fill) {
+    var t = make("text", { x: x, y: y, "class": cls || "t-txt", "text-anchor": anchor || "middle" });
+    if (fill) t.style.fill = fill;
+    t.textContent = s;
+    parent.appendChild(t);
+    return t;
+  }
+
+  var svg = document.getElementById("s3Main");
+
+  // three boxes, all 320 units wide; the left column and the right column are both 364 tall
+  var S_ = { x0: 58,  x1: 378, y0: 292, y1: 32 };
+  var H_ = { x0: 470, x1: 790, y0: 182, y1: 32 };
+  var P_ = { x0: 470, x1: 790, y0: 388, y1: 242 };
+
+  var DX0 = -0.8, DX1 = 2.8, DY0 = -1.35, DY1 = 4.35;
+  var HX0 = -2.2, HX1 = 2.8, HY = 3.2;
+  var FX0 = -2.6, FX1 = 2.6;
+
+  function px(x) { return S_.x0 + (x - DX0) * (S_.x1 - S_.x0) / (DX1 - DX0); }
+  function py(y) { return S_.y0 - (y - DY0) * (S_.y0 - S_.y1) / (DY1 - DY0); }
+  function hx(v) { return H_.x0 + (v - HX0) * (H_.x1 - H_.x0) / (HX1 - HX0); }
+  function hy(v) { return H_.y0 - v * (H_.y0 - H_.y1) / HY; }
+  function sx(v) { return P_.x0 + (v - FX0) * (P_.x1 - P_.x0) / (FX1 - FX0); }
+  function sy(p) { return P_.y0 - p * (P_.y0 - P_.y1); }
+
+  var gS = make("g", {}), gH = make("g", {}), gP = make("g", {});
+  svg.appendChild(gS); svg.appendChild(gH); svg.appendChild(gP);
+
+  var defs = make("defs", {});
+  var clip = make("clipPath", { id: "s3clip" });
+  clip.appendChild(make("rect", { x: S_.x0, y: S_.y1, width: S_.x1 - S_.x0, height: S_.y0 - S_.y1 }));
+  defs.appendChild(clip);
+  svg.appendChild(defs);
+
+  // ------------------------------------------------------------------ solver
+  // Simplified SMO on the twelve current positions. C = 10 reproduces the
+  // question's boundary exactly, so switching retraining on does not move it.
+  function fitSVM() {
+    var n = pts.length, a = new Array(n);
+    for (var t = 0; t < n; t++) a[t] = 0;
+    var w0 = 0, w1 = 0, b = 0;
+    function fv(k) { return w0 * pts[k].x + w1 * pts[k].y + b; }
+
+    for (var sweep = 0; sweep < 120; sweep++) {
+      var changed = 0;
+      for (var i = 0; i < n; i++) {
+        var yi = pts[i].cls, Ei = fv(i) - yi;
+        if (!((yi * Ei < -1e-3 && a[i] < SVM_C) || (yi * Ei > 1e-3 && a[i] > 0))) continue;
+
+        var order = [];
+        for (var j = 0; j < n; j++) {
+          if (j === i) continue;
+          order.push([Math.abs(Ei - (fv(j) - pts[j].cls)), j]);
+        }
+        order.sort(function (u, v) { return v[0] - u[0]; });
+
+        for (var q = 0; q < order.length; q++) {
+          var jj = order[q][1], yj = pts[jj].cls, Ej = fv(jj) - yj;
+          var ai = a[i], aj = a[jj], L, H;
+          if (yi !== yj) { L = Math.max(0, aj - ai); H = Math.min(SVM_C, SVM_C + aj - ai); }
+          else { L = Math.max(0, ai + aj - SVM_C); H = Math.min(SVM_C, ai + aj); }
+          if (L >= H) continue;
+          var kii = pts[i].x * pts[i].x + pts[i].y * pts[i].y;
+          var kjj = pts[jj].x * pts[jj].x + pts[jj].y * pts[jj].y;
+          var kij = pts[i].x * pts[jj].x + pts[i].y * pts[jj].y;
+          var eta = 2 * kij - kii - kjj;
+          if (eta >= 0) continue;
+          var newAj = Math.min(H, Math.max(L, aj - yj * (Ei - Ej) / eta));
+          if (Math.abs(newAj - aj) < 1e-5) continue;
+          var newAi = ai + yi * yj * (aj - newAj);
+
+          var db = 0;
+          var b1 = b - Ei - yi * (newAi - ai) * kii - yj * (newAj - aj) * kij;
+          var b2 = b - Ej - yi * (newAi - ai) * kij - yj * (newAj - aj) * kjj;
+          if (newAi > 0 && newAi < SVM_C) b = b1;
+          else if (newAj > 0 && newAj < SVM_C) b = b2;
+          else b = (b1 + b2) / 2;
+
+          w0 += yi * (newAi - ai) * pts[i].x + yj * (newAj - aj) * pts[jj].x;
+          w1 += yi * (newAi - ai) * pts[i].y + yj * (newAj - aj) * pts[jj].y;
+          a[i] = newAi; a[jj] = newAj;
+          changed++;
+          break;
+        }
+      }
+      if (!changed) break;
+    }
+    var nn = w0 * w0 + w1 * w1;
+    if (nn > 1e-8) { MODEL.w = [w0, w1]; MODEL.b = b; }
+  }
+
+  // the line  w·x + b = level  as two far-apart endpoints
+  function levelLine(level) {
+    var w0 = MODEL.w[0], w1 = MODEL.w[1], b = MODEL.b - level;
+    var nn = w0 * w0 + w1 * w1;
+    if (nn < 1e-9) return null;
+    var fx = -b * w0 / nn, fy = -b * w1 / nn;
+    var tl = Math.sqrt(nn), tx = -w1 / tl, ty = w0 / tl, L = 40;
+    return [[fx - tx * L, fy - ty * L], [fx + tx * L, fy + ty * L]];
+  }
+
+  // ------------------------------------------------------------------ scatter
+  function drawScatter() {
+    while (gS.firstChild) gS.removeChild(gS.firstChild);
+
+    txt(gS, (S_.x0 + S_.x1) / 2, 18, "The model in feature space", "t-panel");
+
+    var up = levelLine(1), dn = levelLine(-1);
+    if (up && dn) {
+      gS.appendChild(make("polygon", {
+        points: [up[0], up[1], dn[1], dn[0]].map(function (q) { return px(q[0]) + "," + py(q[1]); }).join(" "),
+        fill: C.amber, "fill-opacity": 0.10, "clip-path": "url(#s3clip)"
+      }));
+    }
+
+    gS.appendChild(make("rect", { x: S_.x0, y: S_.y1, width: S_.x1 - S_.x0, height: S_.y0 - S_.y1,
+                                  fill: "none", stroke: "#E3DED1" }));
+
+    [[1, "5 4", C.grey, 1.3], [-1, "5 4", C.grey, 1.3], [0, null, C.ink, 2.2]].forEach(function (sp) {
+      var seg = levelLine(sp[0]);
+      if (!seg) return;
+      var attrs = { x1: px(seg[0][0]), y1: py(seg[0][1]),
+                    x2: px(seg[1][0]), y2: py(seg[1][1]),
+                    stroke: sp[2], "stroke-width": sp[3], "clip-path": "url(#s3clip)" };
+      if (sp[1]) attrs["stroke-dasharray"] = sp[1];
+      gS.appendChild(make("line", attrs));
+    });
+
+    for (var tx = -0.5; tx <= 2.5; tx += 0.5) {
+      gS.appendChild(make("line", { x1: px(tx), y1: S_.y0, x2: px(tx), y2: S_.y0 + 4, stroke: "#B8B2A2" }));
+      txt(gS, px(tx), S_.y0 + 15, tx.toFixed(1));
+    }
+    for (var ty = -1; ty <= 4; ty += 1) {
+      gS.appendChild(make("line", { x1: S_.x0 - 4, y1: py(ty), x2: S_.x0, y2: py(ty), stroke: "#B8B2A2" }));
+      txt(gS, S_.x0 - 8, py(ty) + 3.5, String(ty), "t-txt", "end");
+    }
+    txt(gS, (S_.x0 + S_.x1) / 2, S_.y0 + 32, "X₁", "t-lbl");
+    var yl = make("text", { x: 20, y: (S_.y0 + S_.y1) / 2, "class": "t-lbl", "text-anchor": "middle",
+                            transform: "rotate(-90 20 " + ((S_.y0 + S_.y1) / 2) + ")" });
+    yl.textContent = "X₂";
+    gS.appendChild(yl);
+
+    pts.forEach(function (p) {
+      var g = make("g", { "class": "t-point", "data-id": p.id });
+      var isSV = yf(p) <= 1.0001;
+      var col = p.cls > 0 ? C.blue : C.red;
+      if ((showSV && isSV) || p.id === sel) {
+        g.appendChild(make("circle", { cx: px(p.x), cy: py(p.y), r: p.id === sel ? 14 : 10.5,
+                                        fill: "none", stroke: p.id === sel ? C.teal : C.amber,
+                                        "stroke-width": p.id === sel ? 2.2 : 1.8,
+                                        "stroke-opacity": p.id === sel ? 0.9 : 0.85 }));
+      }
+      var t = make("text", { x: px(p.x), y: py(p.y) + 4.2, "text-anchor": "middle",
+                             "class": "t-lbl t-halo",
+                             "font-size": p.id === sel ? "15" : "13.5" });
+      t.style.fill = col;
+      t.textContent = String(p.id);
+      g.appendChild(t);
+      gS.appendChild(g);
+    });
+
+    // ---- the two quantities the optimiser trades off
+    var nw = Math.sqrt(MODEL.w[0] * MODEL.w[0] + MODEL.w[1] * MODEL.w[1]);
+    var band = 2 / nw;
+
+    var barX = S_.x0 + 102, barW = 126, valX = S_.x1;
+    var nSV = 0;
+    pts.forEach(function (p) { if (yf(p) <= 1.0001) nSV++; });
+
+    txt(gS, S_.x0, 348, "margin 2/‖w‖", "t-txt", "start");
+    txt(gS, valX, 348, fmt(band), "t-lbl", "end");
+
+    txt(gS, S_.x0, 372, "支持向量s", "t-txt", "start");
+    gS.appendChild(make("rect", { x: barX, y: 365, width: barW, height: 13, fill: "#F3EFE6", rx: 2 }));
+    gS.appendChild(make("rect", { x: barX, y: 365, width: Math.max(2, barW * nSV / pts.length),
+                                  height: 13, fill: C.amber, rx: 2 }));
+    txt(gS, valX, 372, nSV + " / " + pts.length, "t-lbl", "end");
+  }
+
+  // -------------------------------------------------------------------- hinge
+  function drawHinge() {
+    while (gH.firstChild) gH.removeChild(gH.firstChild);
+
+    txt(gH, (H_.x0 + H_.x1) / 2, 18, "Hinge loss against the signed distance y · f(x)", "t-panel");
+
+    [[C.red, 0.07, HX0, 0], [C.amber, 0.11, 0, 1], [C.green, 0.07, 1, HX1]].forEach(function (z) {
+      gH.appendChild(make("rect", { x: hx(z[2]), y: H_.y1, width: hx(z[3]) - hx(z[2]),
+                                    height: H_.y0 - H_.y1, fill: z[0], "fill-opacity": z[1] }));
+    });
+    gH.appendChild(make("line", { x1: H_.x0, y1: H_.y0, x2: H_.x1, y2: H_.y0, stroke: "#B8B2A2" }));
+    gH.appendChild(make("line", { x1: H_.x0, y1: H_.y0, x2: H_.x0, y2: H_.y1, stroke: "#B8B2A2" }));
+    gH.appendChild(make("line", { x1: hx(0), y1: H_.y1, x2: hx(0), y2: H_.y0,
+                                  stroke: C.ink, "stroke-width": 1.4 }));
+    gH.appendChild(make("line", { x1: hx(1), y1: H_.y1, x2: hx(1), y2: H_.y0,
+                                  stroke: C.grey, "stroke-width": 1.1, "stroke-dasharray": "5 4" }));
+
+    [[-1.7, H_.y0 - 8, "ξ > 1", C.red], [0.5, H_.y1 + 12, "0 < ξ < 1", C.amber],
+     [2.1, H_.y1 + 12, "ξ = 0", C.green]].forEach(function (z) {
+      txt(gH, hx(z[0]), z[1], z[2], "t-lbl t-halo", "middle", z[3]);
+    });
+
+    for (var v = -2; v <= 2.5; v += 1) {
+      gH.appendChild(make("line", { x1: hx(v), y1: H_.y0, x2: hx(v), y2: H_.y0 + 4, stroke: "#B8B2A2" }));
+      txt(gH, hx(v), H_.y0 + 14, (v < 0 ? "−" : "") + Math.abs(v));
+    }
+    for (var u = 0; u <= 3; u++) {
+      gH.appendChild(make("line", { x1: H_.x0 - 4, y1: hy(u), x2: H_.x0, y2: hy(u), stroke: "#B8B2A2" }));
+      txt(gH, H_.x0 - 7, hy(u) + 3.5, String(u), "t-txt", "end");
+    }
+
+    var path = [];
+    for (var x = HX0; x <= HX1 + 1e-9; x += 0.05) path.push(hx(x) + "," + hy(Math.min(Math.max(0, 1 - x), HY)));
+    gH.appendChild(make("polyline", { points: path.join(" "), fill: "none", stroke: C.teal,
+                                      "stroke-width": 2.2, "stroke-linejoin": "round" }));
+
+    pts.forEach(function (p) {
+      if (p.id === sel) return;
+      var g = regime(yf(p));
+      gH.appendChild(make("circle", { cx: hx(clamp(yf(p), HX0, HX1)), cy: hy(Math.min(xi(p), HY)),
+                                      r: 4.2, fill: g.c, "fill-opacity": 0.55,
+                                      stroke: "#fff", "stroke-width": 1 }));
+    });
+
+    var p = find(sel), loss = xi(p), g2 = regime(yf(p));
+    var cx1 = hx(clamp(yf(p), HX0, HX1)), cy1 = hy(Math.min(loss, HY));
+    gH.appendChild(make("line", { x1: cx1, y1: H_.y0, x2: cx1, y2: cy1, stroke: g2.c,
+                                  "stroke-width": 1, "stroke-dasharray": "4 4" }));
+    gH.appendChild(make("circle", { cx: cx1, cy: cy1, r: 7, fill: g2.c, stroke: "#fff", "stroke-width": 2 }));
+    var flip1 = cx1 > H_.x1 - 105;
+    var lab = make("text", { x: cx1 + (flip1 ? -11 : 11), y: cy1 + 4,
+                             "text-anchor": flip1 ? "end" : "start",
+                             "class": "t-lbl t-halo" });
+    lab.style.fill = g2.c;
+    lab.textContent = "#" + p.id + "   ξ = " + fmt(loss);
+    gH.appendChild(lab);
+  }
+
+  // -------------------------------------------------------------------- score
+  function drawScore() {
+    while (gP.firstChild) gP.removeChild(gP.firstChild);
+
+    txt(gP, (P_.x0 + P_.x1) / 2, 216, "f(x), and the label it implies", "t-panel");
+
+    var bandTop = 296, bandBot = 340;
+
+    gP.appendChild(make("rect", { x: P_.x0, y: bandTop, width: sx(0) - P_.x0,
+                                  height: bandBot - bandTop, fill: C.red, "fill-opacity": 0.10 }));
+    gP.appendChild(make("rect", { x: sx(0), y: bandTop, width: P_.x1 - sx(0),
+                                  height: bandBot - bandTop, fill: C.blue, "fill-opacity": 0.10 }));
+    gP.appendChild(make("rect", { x: P_.x0, y: bandTop, width: P_.x1 - P_.x0,
+                                  height: bandBot - bandTop, fill: "none", stroke: "#E3DED1" }));
+    gP.appendChild(make("line", { x1: sx(0), y1: bandTop, x2: sx(0), y2: bandBot,
+                                  stroke: C.ink, "stroke-width": 1.6 }));
+    txt(gP, P_.x0 + 9, bandTop + 15, "ŷ = −1", "t-lbl", "start", C.red);
+    txt(gP, P_.x1 - 9, bandTop + 15, "ŷ = +1", "t-lbl", "end", C.blue);
+
+    gP.appendChild(make("line", { x1: P_.x0, y1: bandBot, x2: P_.x1, y2: bandBot, stroke: "#B8B2A2" }));
+    for (var t = -2; t <= 2; t += 1) {
+      gP.appendChild(make("line", { x1: sx(t), y1: bandBot, x2: sx(t), y2: bandBot + 4, stroke: "#B8B2A2" }));
+      txt(gP, sx(t), bandBot + 15, (t === 0 ? "0" : (t < 0 ? "−" : "") + Math.abs(t)), "t-txt");
+    }
+    txt(gP, (P_.x0 + P_.x1) / 2, bandBot + 30, "score  f(x)", "t-lbl");
+
+    pts.forEach(function (q) {
+      if (q.id === sel) return;
+      gP.appendChild(make("line", { x1: sx(clamp(f(q), FX0, FX1)), y1: bandTop + 6,
+                                    x2: sx(clamp(f(q), FX0, FX1)), y2: bandBot - 6,
+                                    stroke: C.grey, "stroke-width": 1.6, "stroke-opacity": .45 }));
+    });
+
+    var p = find(sel), v = f(p);
+    var col = v > 0 ? C.blue : C.red;
+    var cx2 = sx(clamp(v, FX0, FX1)), cy = (bandTop + bandBot) / 2;
+    gP.appendChild(make("circle", { cx: cx2, cy: cy, r: 7, fill: col, stroke: "#fff", "stroke-width": 2 }));
+    var flip2 = cx2 > P_.x1 - 128;
+    var lb = make("text", { x: cx2 + (flip2 ? -11 : 11), y: cy + 4,
+                            "text-anchor": flip2 ? "end" : "start", "class": "t-lbl t-halo" });
+    lb.style.fill = col;
+    lb.textContent = "#" + p.id + "  f = " + fmt(v) + " → ŷ = " + (v > 0 ? "+1" : "−1");
+    gP.appendChild(lb);
+  }
+
+  // ------------------------------------------------------------------ readouts
+  var ui = {
+    id: document.getElementById("s3VId"), y: document.getElementById("s3VY"),
+    f: document.getElementById("s3VF"), yf: document.getElementById("s3VYF"),
+    xi: document.getElementById("s3VXi"), verdict: document.getElementById("s3VVerdict"),
+    hint: document.getElementById("s3Hint")
+  };
+
+  function render() {
+    var p = find(sel), v = yf(p), g = regime(v);
+    ui.id.textContent = String(p.id);
+    ui.y.textContent = p.cls > 0 ? "+1" : "−1";
+    ui.f.textContent = fmt(f(p));
+    ui.yf.textContent = fmt(v);
+    ui.xi.textContent = fmt(xi(p));
+    ui.verdict.textContent = g.t;
+    ui.verdict.style.color = g.c;
+    ui.hint.textContent = retrain
+      ? "instance " + p.id + " selected — retraining on: the boundary is re-solved at every move"
+      : "instance " + p.id + " selected";
+    drawScatter(); drawHinge(); drawScore();
+  }
+
+  // --------------------------------------------------------------------- input
+  var drag = null;
+
+  function toData(evt) {
+    var pt = svg.createSVGPoint();
+    pt.x = evt.clientX; pt.y = evt.clientY;
+    var loc = pt.matrixTransform(svg.getScreenCTM().inverse());
+    if (loc.x < S_.x0 - 30 || loc.x > S_.x1 + 30 ||
+        loc.y < S_.y1 - 30 || loc.y > S_.y0 + 30) return null;
+    return {
+      x: DX0 + (loc.x - S_.x0) / (S_.x1 - S_.x0) * (DX1 - DX0),
+      y: DY0 + (S_.y0 - loc.y) / (S_.y0 - S_.y1) * (DY1 - DY0)
+    };
+  }
+
+  svg.addEventListener("pointerdown", function (e) {
+    var g = e.target.closest ? e.target.closest(".t-point") : null;
+    if (!g) return;
+    sel = parseInt(g.getAttribute("data-id"), 10);
+    drag = { id: sel };
+    if (svg.setPointerCapture) { try { svg.setPointerCapture(e.pointerId); } catch (err) {} }
+    render();
+    e.preventDefault();
+  });
+
+  svg.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    var d = toData(e);
+    if (!d) { e.preventDefault(); return; }
+    var p = find(drag.id);
+    p.x = clamp(d.x, DX0 + 0.05, DX1 - 0.05);
+    p.y = clamp(d.y, DY0 + 0.05, DY1 - 0.05);
+    if (retrain) fitSVM();
+    render();
+    e.preventDefault();
+  });
+
+  ["pointerup", "pointercancel"].forEach(function (ev) {
+    svg.addEventListener(ev, function () { drag = null; });
+  });
+
+  document.getElementById("s3Reset").addEventListener("click", function () {
+    pts = START.map(function (p) { return { id: p.id, x: p.x, y: p.y, cls: p.cls }; });
+    MODEL = { w: [BASE.w[0], BASE.w[1]], b: BASE.b };
+    SVM_C = 10; cSlider.value = 1; cVal.textContent = "10";
+    if (retrain) fitSVM();
+    render();
+  });
+
+  var rtBtn = document.getElementById("s3Retrain");
+  rtBtn.addEventListener("click", function () {
+    retrain = !retrain;
+    rtBtn.setAttribute("aria-pressed", retrain ? "true" : "false");
+    if (retrain) { fitSVM(); }
+    else { MODEL = { w: [BASE.w[0], BASE.w[1]], b: BASE.b }; }
+    render();
+  });
+
+  var cSlider = document.getElementById("s3C"), cVal = document.getElementById("s3Cval");
+  function fmtC(v) { return v >= 1 ? String(Math.round(v)) : String(v); }
+  function applyC(v) {
+    SVM_C = Math.pow(10, v);
+    cVal.textContent = fmtC(SVM_C);
+    fitSVM();
+    render();
+  }
+  cSlider.addEventListener("input", function () { applyC(parseFloat(cSlider.value)); });
+
+  var svBtn = document.getElementById("s3SVToggle");
+  svBtn.addEventListener("click", function () {
+    showSV = !showSV;
+    svBtn.setAttribute("aria-pressed", showSV ? "true" : "false");
+    render();
+  });
+
+  render();
+
+  window.__svm3 = {
+    select: function (id) { if (find(id)) { sel = id; render(); } },
+    move: function (id, x, y) {
+      var p = find(id);
+      if (!p) return;
+      if (typeof x === "number") p.x = clamp(x, DX0 + 0.05, DX1 - 0.05);
+      if (typeof y === "number") p.y = clamp(y, DY0 + 0.05, DY1 - 0.05);
+      if (retrain) fitSVM();
+      render();
+    },
+    showSV: function (on) { showSV = !!on; svBtn.setAttribute("aria-pressed", showSV ? "true" : "false"); render(); },
+    retrain: function (on) {
+      retrain = !!on;
+      document.getElementById("s3Retrain").setAttribute("aria-pressed", retrain ? "true" : "false");
+      if (retrain) fitSVM(); else MODEL = { w: [BASE.w[0], BASE.w[1]], b: BASE.b };
+      render();
+    },
+    setC: function (v) { applyC(v); cSlider.value = String(v); },
+    reset: function () { pts = START.map(function (p) { return { id: p.id, x: p.x, y: p.y, cls: p.cls }; }); render(); }
+  };
+})();
+</script>
+
+  <p class="hint">Reading tip: instances 2, 7 and 9 sit exactly on a margin line, so their loss is zero even
+  though they are 支持向量s. Instances 1 and 8 are inside the band; 11 and 12 have crossed the
+  hyperplane.</p>
+</div>
+</body>
+</html>

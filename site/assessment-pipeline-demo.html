@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assessment pipeline — six stages, one traceable mark</title>
+<style>
+  :root{--paper:#FBF9F5;--ink:#16233B;--muted:#5F6877;--faint:#8B93A0;--line:#DCD5C8;--brass:#A9854F;--navy:#14203A;--soft:#F3EFE7}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;line-height:1.6}
+  .wrap{max-width:1040px;margin:0 auto;padding:36px 26px 70px}
+  .kicker{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--brass);margin:0 0 8px}
+  h1{font-family:'Crimson Text',Georgia,serif;font-size:36px;line-height:1.08;margin:0 0 10px;max-width:18ch}
+  .lede{color:var(--muted);max-width:72ch;margin:0 0 30px}
+  .rail{display:grid;grid-template-columns:repeat(6,1fr);gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 0 30px}
+  .node{border:0;background:none;font:inherit;text-align:left;padding:14px 10px 14px 0;cursor:pointer;position:relative;color:var(--faint)}
+  .node .n{font-family:'JetBrains Mono',monospace;font-size:11px;display:block;margin-bottom:5px}
+  .node .t{font-size:12.5px;line-height:1.3;display:block}
+  .node::after{content:"";position:absolute;left:0;right:10px;bottom:-1px;height:2px;background:transparent}
+  .node.on{color:var(--ink)}
+  .node.on .n{color:var(--brass)}
+  .node.on::after{background:var(--brass)}
+  .node.done{color:var(--muted)}
+  .stage{border:1px solid var(--line);background:#fff;display:grid;grid-template-columns:1.35fr .9fr;min-height:330px}
+  .main{padding:30px 32px 26px;border-right:1px solid var(--line)}
+  .stepno{font-family:'Crimson Text',Georgia,serif;font-size:54px;color:var(--brass);line-height:.9;margin:0 0 6px}
+  .stage h2{font-family:'Crimson Text',Georgia,serif;font-size:28px;margin:0 0 10px;line-height:1.15}
+  .stage p{color:var(--muted);font-size:14.5px;margin:0 0 18px;max-width:52ch}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{font-size:11px;letter-spacing:.05em;text-transform:uppercase;border:1px solid var(--line);color:var(--muted);padding:3px 8px}
+  .side{background:var(--soft);padding:24px 24px 20px}
+  .side h3{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--brass);margin:0 0 10px;font-weight:600}
+  .io{list-style:none;margin:0 0 20px;padding:0}
+  .io li{font-size:13px;color:var(--ink);padding:8px 0;border-top:1px solid rgba(220,213,200,.8);display:grid;grid-template-columns:64px 1fr;gap:10px}
+  .io li:last-child{border-bottom:1px solid rgba(220,213,200,.8)}
+  .io .k{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding-top:3px}
+  .trace{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--muted);background:#fff;border:1px solid var(--line);padding:10px 12px;line-height:1.6;min-height:62px}
+  .trace b{color:var(--green,#2E8B57);font-weight:500}
+  .controls{display:flex;gap:8px;align-items:center;margin:18px 0 0}
+  button.btn{border:1px solid var(--ink);background:none;color:var(--ink);padding:9px 16px;font:inherit;font-size:12.5px;cursor:pointer}
+  button.btn:hover{background:var(--ink);color:#fff}
+  button.btn.primary{background:var(--navy);color:#fff;border-color:var(--navy)}
+  button.btn:disabled{opacity:.35;cursor:default}
+  .progress{flex:1;height:3px;background:var(--line);margin-left:10px;position:relative;overflow:hidden}
+  .progress i{position:absolute;left:0;top:0;bottom:0;background:var(--brass);width:0}
+  .progress i#bar{transition:width .3s ease}
+  .fade{animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .note{font-size:12px;color:var(--faint);margin:14px 0 0}
+  @media(max-width:820px){.rail{grid-template-columns:repeat(3,1fr)}.stage{grid-template-columns:1fr}.main{border-right:0;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="kicker">Teaching operations · assessment</p>
+  <h1>Six stages from a submission to a traceable mark</h1>
+  <p class="lede">The pipeline is designed around two constraints: every mark can be traced to a rule and an audit step, and student identifiers never enter the working files. It advances on its own every few seconds; click any stage to jump there and the loop continues from that point.</p>
+
+  <div class="rail" id="rail"></div>
+
+  <div class="stage" id="stage">
+    <div class="main">
+      <p class="stepno" id="num">01</p>
+      <h2 id="title">Intake</h2>
+      <p id="desc"></p>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="side">
+      <h3>At this stage</h3>
+      <ul class="io">
+        <li><span class="k">Input</span><span id="in"></span></li>
+        <li><span class="k">Check</span><span id="check"></span></li>
+        <li><span class="k">Output</span><span id="out"></span></li>
+      </ul>
+      <h3>Trace</h3>
+      <div class="trace" id="trace"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn" id="prev">← Prev</button>
+    <button class="btn" id="next">Next →</button>
+    <div class="progress"><i id="dwell"></i><i id="bar" style="opacity:.35"></i></div>
+  </div>
+  <p class="note">Schematic of the working pipeline; no student data is shown.</p>
+</div>
+
+<script>
+(function(){
+  var S=[
+    {t:"Intake", d:"Every submission lands in one folder, with filenames normalised to a single pattern. Nothing is opened or graded yet — this stage only makes the set complete and comparable.",
+     io:["Moodle export / upload folder","File count against the roster","A clean intake folder"], chips:["one folder","normalised names","roster check"],
+     trace:"intake/ · <b>126 files</b> · filenames normalised"},
+    {t:"Pre-screen", d:"Before any grading, each file is checked against the signature of this assessment: the expected question structure and data shape. Wrong files are quarantined instead of being silently marked.",
+     io:["Intake folder","Assessment signature match","Quarantine list"], chips:["signature check","quarantine","no silent marks"],
+     trace:"quarantine/ · <b>2 files</b> flagged · 124 pass"},
+    {t:"Rubric", d:"The rubric is encoded question by question, with partial credit and explicit conditions. A single holistic score is not allowed, because it cannot be audited later.",
+     io:["Assessment paper + marks","Weights sum to 100","Per-question rule set"], chips:["per-question","partial credit","weights verified"],
+     trace:"rubric.json · <b>18 rules</b> · weights = 100"},
+    {t:"Grade", d:"A first pass marks every response against the rules and flags low-confidence items. The output is a draft, not a result: flagged items are routed to a human reviewer.",
+     io:["Anonymised files + rubric","Confidence flags","Draft marks"], chips:["first pass","confidence flags","human queue"],
+     trace:"draft/ · <b>124 graded</b> · 9 flagged for review"},
+    {t:"Audit", d:"An independent pass re-derives the marks without seeing the first result. This is what makes it an audit rather than a review: disagreement is information, not a correction.",
+     io:["Files + rubric (blind)","Re-derived marks vs draft","Discrepancy list"], chips:["blind pass","re-derivation","discrepancies"],
+     trace:"audit/ · <b>124 re-derived</b> · 4 discrepancies"},
+    {t:"Release", d:"Only after the two passes agree, or every difference is explained, does the gradebook leave the pipeline — with an audit log that maps each mark back to a rule and a step.",
+     io:["Resolved marks","Totals and distribution check","Gradebook + audit log"], chips:["two-pass sign-off","totals check","audit log"],
+     trace:"release/ · <b>gradebook.xlsx</b> + audit.log"}
+  ];
+  var i=0, timer=null, DWELL=2000;
+  var rail=document.getElementById('rail'), num=document.getElementById('num'), title=document.getElementById('title'),
+      desc=document.getElementById('desc'), chips=document.getElementById('chips'), inEl=document.getElementById('in'),
+      checkEl=document.getElementById('check'), outEl=document.getElementById('out'), trace=document.getElementById('trace'),
+      bar=document.getElementById('bar'), dwellEl=document.getElementById('dwell');
+
+  S.forEach(function(s,idx){
+    var b=document.createElement('button'); b.className='node'; b.dataset.i=idx;
+    b.innerHTML='<span class="n">0'+(idx+1)+'</span><span class="t">'+s.t+'</span>';
+    b.addEventListener('click',function(){go(idx);});
+    rail.appendChild(b);
+  });
+
+  function dwell(){
+    dwellEl.style.transition='none';
+    dwellEl.style.width='0%';
+    void dwellEl.offsetWidth;
+    dwellEl.style.transition='width '+DWELL+'ms linear';
+    dwellEl.style.width='100%';
+  }
+  function schedule(){
+    clearTimeout(timer);
+    timer=setTimeout(function(){ go((i+1)%S.length); }, DWELL);
+  }
+  function go(n){
+    i=n;
+    var s=S[i];
+    num.textContent='0'+(i+1);
+    title.textContent=s.t;
+    desc.textContent=s.d;
+    inEl.textContent=s.io[0]; checkEl.textContent=s.io[1]; outEl.textContent=s.io[2];
+    chips.innerHTML=s.chips.map(function(c){return '<span class="chip">'+c+'</span>'}).join('');
+    trace.innerHTML=s.trace;
+    [].forEach.call(rail.children,function(b,idx){
+      b.classList.toggle('on',idx===i);
+      b.classList.toggle('done',idx<i);
+    });
+    bar.style.width=((i+1)/S.length*100)+'%';
+    var st=document.getElementById('stage'); st.classList.remove('fade'); void st.offsetWidth; st.classList.add('fade');
+    document.getElementById('prev').disabled=(i===0);
+    document.getElementById('next').disabled=(i===S.length-1);
+    dwell();
+    schedule();
+  }
+  document.getElementById('next').addEventListener('click',function(){ go(i<S.length-1?i+1:0); });
+  document.getElementById('prev').addEventListener('click',function(){ go(i>0?i-1:S.length-1); });
+  document.addEventListener('visibilitychange',function(){ if(document.hidden){clearTimeout(timer);} else {schedule();} });
+  go(0);
+})();
+</script>
+</body>
+</html>
